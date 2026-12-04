@@ -9,7 +9,7 @@
     "zh-Hans": "AI 智能体",
     "de": "KI-Agenten"
   },
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": {
     "en": "Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.",
     "es": "Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.",
@@ -61,6 +61,14 @@
     ],
     "exec": [
       "git"
+    ],
+    "env": [
+      "AGENT_SESSIONS_DIR",
+      "AIMONITOR_DIR",
+      "CODEX_HOME",
+      "QWEN_RUNTIME_DIR",
+      "KIMI_SHARE_DIR",
+      "KIOSKO_AGENTS_STATUS_DIR"
     ]
   },
   "riskyOptions": [
@@ -712,7 +720,7 @@
         "properties": {
           "dir": {
             "title": "Sessions folder",
-            "description": "Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR or ~/.aimonitor/sessions.",
+            "description": "Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions or ~/.aimonitor/sessions.",
             "default": "~/.aimonitor/sessions",
             "x-ui": {
               "label": {
@@ -723,11 +731,11 @@
                 "de": "Sitzungsordner"
               },
               "help": {
-                "en": "Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR or ~/.aimonitor/sessions.",
-                "es": "Donde el hook escribe un JSON por sesión. Vacío: $AGENT_SESSIONS_DIR o ~/.aimonitor/sessions.",
-                "zh-Hant": "hook 為每個工作階段寫入一個 JSON 檔案的位置。留空：$AGENT_SESSIONS_DIR 或 ~/.aimonitor/sessions。",
-                "zh-Hans": "hook 为每个会话写入一个 JSON 文件的位置。留空：$AGENT_SESSIONS_DIR 或 ~/.aimonitor/sessions。",
-                "de": "Wohin der Hook eine JSON-Datei pro Sitzung schreibt. Leer: $AGENT_SESSIONS_DIR oder ~/.aimonitor/sessions."
+                "en": "Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions or ~/.aimonitor/sessions.",
+                "es": "Donde el hook escribe un JSON por sesión. Vacío: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions o ~/.aimonitor/sessions.",
+                "zh-Hant": "hook 為每個工作階段寫入一個 JSON 檔案的位置。留空：$AGENT_SESSIONS_DIR、$AIMONITOR_DIR/sessions 或 ~/.aimonitor/sessions。",
+                "zh-Hans": "hook 为每个会话写入一个 JSON 文件的位置。留空：$AGENT_SESSIONS_DIR、$AIMONITOR_DIR/sessions 或 ~/.aimonitor/sessions。",
+                "de": "Wohin der Hook eine JSON-Datei pro Sitzung schreibt. Leer: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions oder ~/.aimonitor/sessions."
               },
               "format": "path"
             },

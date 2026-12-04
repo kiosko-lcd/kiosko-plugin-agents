@@ -33,7 +33,7 @@ export const sessionsSource = defineSource({
       format: 'path',
       risk: 'path',
       label: { en: 'Sessions folder', es: 'Carpeta de sesiones', 'zh-Hant': '工作階段資料夾', 'zh-Hans': '会话文件夹', de: 'Sitzungsordner' },
-      help: { en: 'Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR or ~/.aimonitor/sessions.', es: 'Donde el hook escribe un JSON por sesión. Vacío: $AGENT_SESSIONS_DIR o ~/.aimonitor/sessions.', 'zh-Hant': 'hook 為每個工作階段寫入一個 JSON 檔案的位置。留空：$AGENT_SESSIONS_DIR 或 ~/.aimonitor/sessions。', 'zh-Hans': 'hook 为每个会话写入一个 JSON 文件的位置。留空：$AGENT_SESSIONS_DIR 或 ~/.aimonitor/sessions。', de: 'Wohin der Hook eine JSON-Datei pro Sitzung schreibt. Leer: $AGENT_SESSIONS_DIR oder ~/.aimonitor/sessions.' },
+      help: { en: 'Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions or ~/.aimonitor/sessions.', es: 'Donde el hook escribe un JSON por sesión. Vacío: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions o ~/.aimonitor/sessions.', 'zh-Hant': 'hook 為每個工作階段寫入一個 JSON 檔案的位置。留空：$AGENT_SESSIONS_DIR、$AIMONITOR_DIR/sessions 或 ~/.aimonitor/sessions。', 'zh-Hans': 'hook 为每个会话写入一个 JSON 文件的位置。留空：$AGENT_SESSIONS_DIR、$AIMONITOR_DIR/sessions 或 ~/.aimonitor/sessions。', de: 'Wohin der Hook eine JSON-Datei pro Sitzung schreibt. Leer: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions oder ~/.aimonitor/sessions.' },
     }),
     git: t.boolean({
       default: true,
@@ -271,10 +271,16 @@ export const runner = defineInterlude({
 export default definePlugin({
   id: 'agents',
   name: { en: 'AI agents', es: 'Agentes IA', 'zh-Hant': 'AI 代理', 'zh-Hans': 'AI 智能体', de: 'KI-Agenten' },
-  version: '0.3.1',
+  version: '0.3.2',
   languages: ['en', 'es', 'zh-Hant', 'zh-Hans', 'de'],
   sdk: '^0.2.0',
-  permissions: { files: ['~/.aimonitor/sessions', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.config/kiosko/agents'], exec: ['git'] },
+  permissions: {
+    files: ['~/.aimonitor/sessions', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.config/kiosko/agents'],
+    exec: ['git'],
+    // Where each agent keeps its files when moved from its default, read only while that folder's option is empty
+    // (the options' help says which, in every language): the hook's (agent-sessions), then Codex's, Qwen's, Kimi's and the status files'.
+    env: ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', 'CODEX_HOME', 'QWEN_RUNTIME_DIR', 'KIMI_SHARE_DIR', 'KIOSKO_AGENTS_STATUS_DIR'],
+  },
   optional: ['system/vitals'],
   description: {
     en: 'Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.',
