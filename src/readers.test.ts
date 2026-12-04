@@ -13,7 +13,8 @@ import { createCodexReader } from './readers/codex.ts';
 import { createKimiReader } from './readers/kimi.ts';
 import { createQwenReader, sidecarSaysEnded } from './readers/qwen.ts';
 import { createStatusReader, parseStatus, STATUS_MAX_BYTES } from './readers/status.ts';
-import { fixHookState, loadSessions, passiveRoot } from './source.ts';
+import { DIR_ENV, fixHookState, loadSessions, passiveRoot } from './source.ts';
+import plugin from './index.ts';
 import type { SessionView } from './types.ts';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -265,6 +266,12 @@ test('passiveRoot: option, then the agent’s own variable, then its default', (
   assert.equal(passiveRoot('qwen', '~/q', { QWEN_RUNTIME_DIR: '/x' }, '/h'), p('q'));
   assert.equal(passiveRoot('kimi', '', { KIMI_SHARE_DIR: '/k' }, '/h'), '/k');
   assert.equal(passiveRoot('status', '', {}, '/h'), p('.config', 'kiosko', 'agents'));
+});
+
+test('permissions.env lists every variable it reads, which the audit can’t see through `env = process.env`', () => {
+  // The hook protocol's (defaultSessionsDir of @loksly/agent-sessions), then each passive reader's.
+  const reads = ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', ...Object.values(DIR_ENV)];
+  assert.deepEqual([...(plugin.permissions?.env ?? [])].sort(), [...new Set(reads)].sort());
 });
 
 test('the OpenCode plugin in docs/hooks writes status files the reader understands', async () => {

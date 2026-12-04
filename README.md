@@ -26,6 +26,7 @@ npm install --prefix ~/.config/kiosko/plugins kiosko-plugin-agents
 
 - **Runs**: `git`.
 - **Reads**: `~/.aimonitor/sessions`, `~/.codex/sessions`, `~/.qwen/projects`, `~/.kimi/sessions`, `~/.kimi/kimi.json`, `~/.config/kiosko/agents`.
+- **Environment**: `AGENT_SESSIONS_DIR`, `AIMONITOR_DIR`, `CODEX_HOME`, `QWEN_RUNTIME_DIR`, `KIMI_SHARE_DIR`, `KIOSKO_AGENTS_STATUS_DIR`: where each agent keeps its files when you moved them, read only while the matching folder option is empty.
 
 - Uses `system/vitals` from [kiosko-plugin-system](../kiosko-plugin-system) when it is there.
 
@@ -78,7 +79,7 @@ Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the 
 
 | Option | Type | Default | |
 |---|---|---|---|
-| `dir` | string | `"~/.aimonitor/sessions"` | Sessions folder. Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR or ~/.aimonitor/sessions. |
+| `dir` | string | `"~/.aimonitor/sessions"` | Sessions folder. Where the hook writes one JSON file per session. Empty: $AGENT_SESSIONS_DIR, $AIMONITOR_DIR/sessions or ~/.aimonitor/sessions. |
 | `git` | boolean | `true` | Read git status. Repository name and uncommitted files of each session (runs git). |
 | `zombieMs` | duration (ms) | `900000` | Drop silent working sessions after. A session that says it is working and writes nothing for this long is dead. The cats room turns it into Schrödinger's box at half of this. |
 | `staleMs` | duration (ms) | `7200000` | Drop any silent session after. The net under SessionEnd, which never arrives if the terminal is killed. Raise it if you leave permission prompts waiting for hours. |

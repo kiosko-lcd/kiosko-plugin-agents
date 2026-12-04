@@ -31,12 +31,16 @@ export function resolveDir(dir: string, home = homedir()): string {
   return d;
 }
 
-/** Where a passive reader looks: empty → the agent's own variable, then its default. */
-const ENV: Record<PassiveName | 'status', string> = { codex: 'CODEX_HOME', qwen: 'QWEN_RUNTIME_DIR', kimi: 'KIMI_SHARE_DIR', status: 'KIOSKO_AGENTS_STATUS_DIR' };
+/**
+ * Where a passive reader looks: empty → the agent's own variable, then its
+ * default. Each is in `permissions.env` (the audit can't tell them through
+ * the `env` parameter).
+ */
+export const DIR_ENV: Record<PassiveName | 'status', string> = { codex: 'CODEX_HOME', qwen: 'QWEN_RUNTIME_DIR', kimi: 'KIMI_SHARE_DIR', status: 'KIOSKO_AGENTS_STATUS_DIR' };
 export const STATUS_DIR = '~/.config/kiosko/agents';
 
 export function passiveRoot(name: PassiveName | 'status', dir: string, env: NodeJS.ProcessEnv = process.env, home?: string): string {
-  const d = dir.trim() || env[ENV[name]]?.trim() || (name === 'status' ? STATUS_DIR : PASSIVE[name].dir);
+  const d = dir.trim() || env[DIR_ENV[name]]?.trim() || (name === 'status' ? STATUS_DIR : PASSIVE[name].dir);
   return expandHome(d, home);
 }
 
