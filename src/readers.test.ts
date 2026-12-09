@@ -269,8 +269,8 @@ test('passiveRoot: option, then the agent’s own variable, then its default', (
 });
 
 test('permissions.env lists every variable it reads, which the audit can’t see through `env = process.env`', () => {
-  // The hook protocol's (defaultSessionsDir of @loksly/agent-sessions), then each passive reader's.
-  const reads = ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', ...Object.values(DIR_ENV)];
+  // The hook protocol's (defaultSessionsDir of @loksly/agent-sessions), Claude Code's (claudeDirs), then each passive reader's.
+  const reads = ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', 'CLAUDE_CONFIG_DIR', ...Object.values(DIR_ENV)];
   assert.deepEqual([...(plugin.permissions?.env ?? [])].sort(), [...new Set(reads)].sort());
 });
 
@@ -287,8 +287,15 @@ test('the OpenCode plugin in docs/hooks writes status files the reader understan
     assert.deepEqual(state(), ['opencode/ses_1:active:web-app']);
     await hooks.event({ event: { type: 'permission.asked', properties: { id: 'p', sessionID: 'ses_1', permission: 'bash', patterns: ['npm publish'] } } });
     assert.deepEqual(state(), ['opencode/ses_1:permission:web-app']);
+    await hooks.event({ event: { type: 'message.updated', properties: { info: { id: 'msg_1', sessionID: 'ses_1', role: 'assistant', providerID: 'openai', modelID: 'gpt-5', cost: 0.01, tokens: { input: 100, output: 50, reasoning: 0, cache: { read: 0, write: 0 } } } } } });
+    // The same answer, updated as it streams: counted once.
+    await hooks.event({ event: { type: 'message.updated', properties: { info: { id: 'msg_1', sessionID: 'ses_1', role: 'assistant', providerID: 'openai', modelID: 'gpt-5', cost: 0.02, tokens: { input: 100, output: 300, reasoning: 20, cache: { read: 1000, write: 0 } } } } } });
     await hooks.event({ event: { type: 'session.idle', properties: { sessionID: 'ses_1' } } });
     assert.deepEqual(state(), ['opencode/ses_1:ready:web-app']);
+    const done = read({ root: dir, now: Date.now(), maxAgeMs: 60_000 })[0];
+    assert.equal(done?.model, 'gpt-5', 'the model of its last answer');
+    assert.equal(done?.tokens, 1420);
+    assert.equal(done?.cost, 0.02);
     await hooks.event({ event: { type: 'session.deleted', properties: { info: { id: 'ses_1' } } } });
     assert.deepEqual(state(), []);
   } finally {
