@@ -2,7 +2,7 @@
  * The `agents/sessions` source: reads the session files the hook writes,
  * drops (and optionally deletes) dead ones and enriches the rest with git.
  * Next to them, agents that keep their own session logs (Codex CLI, Qwen
- * Code, Kimi CLI) are read from those, and any other agent or script can
+ * Code, Kimi CLI, Antigravity CLI) are read from those, and any other agent or script can
  * drop tiny status files in a folder (see readers/).
  *
  * Push-based: an `fs.watch` on the directory, debounced, repaints as soon as
@@ -34,13 +34,14 @@ export function resolveDir(dir: string, home = homedir()): string {
 /**
  * Where a passive reader looks: empty → the agent's own variable, then its
  * default. Each is in `permissions.env` (the audit can't tell them through
- * the `env` parameter).
+ * the `env` parameter). Antigravity CLI has no such variable.
  */
-export const DIR_ENV: Record<PassiveName | 'status', string> = { codex: 'CODEX_HOME', qwen: 'QWEN_RUNTIME_DIR', kimi: 'KIMI_SHARE_DIR', status: 'KIOSKO_AGENTS_STATUS_DIR' };
+export const DIR_ENV: Partial<Record<PassiveName | 'status', string>> = { codex: 'CODEX_HOME', qwen: 'QWEN_RUNTIME_DIR', kimi: 'KIMI_SHARE_DIR', status: 'KIOSKO_AGENTS_STATUS_DIR' };
 export const STATUS_DIR = '~/.config/kiosko/agents';
 
 export function passiveRoot(name: PassiveName | 'status', dir: string, env: NodeJS.ProcessEnv = process.env, home?: string): string {
-  const d = dir.trim() || env[DIR_ENV[name]]?.trim() || (name === 'status' ? STATUS_DIR : PASSIVE[name].dir);
+  const variable = DIR_ENV[name];
+  const d = dir.trim() || (variable ? env[variable]?.trim() : '') || (name === 'status' ? STATUS_DIR : PASSIVE[name].dir);
   return expandHome(d, home);
 }
 
@@ -109,12 +110,12 @@ export async function loadSessions(o: LoadOptions, enrich?: Enricher, now = Date
   const records: SessionView[] = readSessions(o.dir);
   const hooked = (o.reap ? reap(records, now, o, o.dir, onReap) : pruneZombies(records, now, o.zombieMs, o.staleMs)).map(fixHookState);
   const known = new Set(hooked.map((r) => r.session_id));
-  const passive = pruneZombies(
-    extra.filter((r) => !known.has(r.session_id)),
-    now,
-    o.zombieMs,
-    o.fileStaleMs ?? o.staleMs,
-  );
+  const fresh = extra.filter((r) => !known.has(r.session_id));
+  // A log can't say its agent closed, so it is forgotten sooner; one whose agent says it is open (`live`) is kept like a hook's.
+  const passive = [
+    ...pruneZombies(fresh.filter((r) => !r.live), now, o.zombieMs, o.fileStaleMs ?? o.staleMs),
+    ...pruneZombies(fresh.filter((r) => r.live), now, o.zombieMs, o.staleMs),
+  ];
   const alive = [...hooked, ...passive];
   if (!enrich) return alive;
   return Promise.all(alive.map((r) => enrich(r).catch(() => r)));

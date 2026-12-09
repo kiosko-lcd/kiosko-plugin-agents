@@ -20,6 +20,12 @@ export interface SessionView extends EnrichedSession {
   startsAt?: number;
   /** End of the meeting, ms epoch. */
   endsAt?: number;
+  /**
+   * Read from an agent's own files, which say the session is still open
+   * (agy's presence lock): it is dropped like a hook's session, not after
+   * the shorter "forget a quiet log" time.
+   */
+  live?: boolean;
 }
 
 /** Data of the `agents/sessions` source. */
