@@ -26,7 +26,44 @@ export interface SessionView extends EnrichedSession {
    * the shorter "forget a quiet log" time.
    */
   live?: boolean;
+  /**
+   * The model the session's last answer came from (`claude-opus-4-1`,
+   * `gpt-5-codex`…), as its agent writes it; it follows a switch or a
+   * fallback mid-session. Undefined when the agent's files don't say.
+   */
+  model?: string;
+  /** Tokens the session has used so far, all kinds together (`usage` adds up to it). */
+  tokens?: number;
+  /** `tokens` by kind. */
+  usage?: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  /**
+   * Dollars those tokens would cost at API list prices (the source's price
+   * table), or what the agent itself says it cost. With a subscription it is
+   * not what you pay. Undefined when a model in it has no price.
+   */
+  cost?: number;
+  /** Sub-agents running now. */
+  subagents?: number;
+  /** How full the context window is, 0–1, by the last answer's input. */
+  context?: number;
+  /** `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions`… (Claude Code); the approval policy (Codex). */
+  permissionMode?: string;
+  /** Reasoning effort of the last answer: `low`, `medium`, `high`… */
+  effort?: string;
+  /**
+   * The last answer was an API error, by kind only (`rate_limit`,
+   * `authentication_failed`, `network`…): stopped waiting, not working.
+   */
+  apiError?: string;
+  /** Background tasks running now (not filled in yet: no agent says it reliably). */
+  background?: number;
+  /** The pull request the session opened or works on. */
+  pr?: { url: string; number: number; repo: string };
 }
+
+/** The fields a session can carry beyond the hook's record, read from its agent's files. */
+export const EXTRA_FIELDS = ['model', 'tokens', 'usage', 'cost', 'subagents', 'context', 'permissionMode', 'effort', 'apiError', 'background', 'pr'] as const satisfies readonly (keyof SessionView)[];
+export type SessionExtras = Partial<Pick<SessionView, (typeof EXTRA_FIELDS)[number]>>;
 
 /** Data of the `agents/sessions` source. */
 export interface SessionsData {

@@ -17,10 +17,12 @@ import { join } from 'node:path';
 import { defaultSessionsDir, pruneZombies, readSessions, reap } from '@loksly/agent-sessions';
 import { createGitEnricher } from '@loksly/agent-sessions/git';
 import { PASSIVE, type PassiveName } from './providers.ts';
-import type { PassiveReader } from './readers/common.ts';
+import { createClaudeTranscripts, type ClaudeTranscripts } from './readers/claude.ts';
+import { cleanModel, type PassiveReader } from './readers/common.ts';
+import { DEFAULT_PRICES, type Price } from './pricing.ts';
 import { expandHome } from './readers/files.ts';
 import { createStatusReader } from './readers/status.ts';
-import type { SessionsData, SessionView } from './types.ts';
+import { EXTRA_FIELDS, type SessionExtras, type SessionsData, type SessionView } from './types.ts';
 
 /** `~` and `~/…` → the home directory. Empty → the protocol's default location. */
 export function resolveDir(dir: string, home = homedir()): string {
@@ -38,6 +40,16 @@ export function resolveDir(dir: string, home = homedir()): string {
  */
 export const DIR_ENV: Partial<Record<PassiveName | 'status', string>> = { codex: 'CODEX_HOME', qwen: 'QWEN_RUNTIME_DIR', kimi: 'KIMI_SHARE_DIR', status: 'KIOSKO_AGENTS_STATUS_DIR' };
 export const STATUS_DIR = '~/.config/kiosko/agents';
+
+/**
+ * Claude Code's config folders: the ones typed, else `$CLAUDE_CONFIG_DIR`
+ * (in `permissions.env`) and `~/.claude`.
+ */
+export function claudeDirs(dirs: readonly string[], env: NodeJS.ProcessEnv = process.env, home?: string): string[] {
+  const typed = dirs.map((d) => d.trim()).filter(Boolean);
+  const list = typed.length ? typed : [env.CLAUDE_CONFIG_DIR?.trim() ?? '', '~/.claude'].filter(Boolean);
+  return [...new Set(list.map((d) => expandHome(d, home)))];
+}
 
 export function passiveRoot(name: PassiveName | 'status', dir: string, env: NodeJS.ProcessEnv = process.env, home?: string): string {
   const variable = DIR_ENV[name];
@@ -64,12 +76,12 @@ export function passiveSources(o: { readers: Partial<Record<PassiveName | 'statu
 }
 
 /** Sessions of every passive reader; a folder that doesn't exist is no sessions. */
-export function readPassive(sources: PassiveSource[], now: number, maxAgeMs: number): SessionView[] {
+export function readPassive(sources: PassiveSource[], now: number, maxAgeMs: number, prices: readonly Price[] = DEFAULT_PRICES): SessionView[] {
   const out: SessionView[] = [];
   for (const s of sources) {
     if (!existsSync(s.root)) continue;
     try {
-      out.push(...s.read({ root: s.root, now, maxAgeMs }));
+      out.push(...s.read({ root: s.root, now, maxAgeMs, prices }));
     } catch {
       // A reader never takes the others down.
     }
@@ -95,6 +107,8 @@ export interface LoadOptions {
   reap: boolean;
   /** Passive sessions (read from the agents' own logs): silent this long, gone. */
   fileStaleMs?: number;
+  /** What a hook's session's record doesn't say (Claude Code's, from its transcript). */
+  extrasOf?: (r: SessionView) => Promise<SessionExtras | undefined> | SessionExtras | undefined;
 }
 
 type Enricher = (rec: SessionView) => Promise<SessionView>;
@@ -108,7 +122,9 @@ type Enricher = (rec: SessionView) => Promise<SessionView>;
  */
 export async function loadSessions(o: LoadOptions, enrich?: Enricher, now = Date.now(), onReap?: (r: SessionView) => void, extra: SessionView[] = []): Promise<SessionView[]> {
   const records: SessionView[] = readSessions(o.dir);
-  const hooked = (o.reap ? reap(records, now, o, o.dir, onReap) : pruneZombies(records, now, o.zombieMs, o.staleMs)).map(fixHookState);
+  const read = new Map(extra.map((r) => [r.session_id, r] as const));
+  const pruned = (o.reap ? reap(records, now, o, o.dir, onReap) : pruneZombies(records, now, o.zombieMs, o.staleMs)).map(fixHookState);
+  const hooked = await Promise.all(pruned.map((r) => withExtras(r, read.get(r.session_id), o.extrasOf)));
   const known = new Set(hooked.map((r) => r.session_id));
   const fresh = extra.filter((r) => !known.has(r.session_id));
   // A log can't say its agent closed, so it is forgotten sooner; one whose agent says it is open (`live`) is kept like a hook's.
@@ -121,6 +137,35 @@ export async function loadSessions(o: LoadOptions, enrich?: Enricher, now = Date
   return Promise.all(alive.map((r) => enrich(r).catch(() => r)));
 }
 
+/**
+ * A hook's record with the fields its agent's files add: those of the same
+ * session read from its log, else those of `extrasOf` (Claude Code's
+ * transcript). What the record itself says wins.
+ */
+export async function withExtras(r: SessionView, fromLog: SessionView | undefined, extrasOf?: LoadOptions['extrasOf']): Promise<SessionView> {
+  let extras: SessionExtras | undefined = fromLog ? pick(fromLog) : undefined;
+  if ((!extras || !Object.keys(extras).length) && extrasOf) {
+    try {
+      extras = await extrasOf(r);
+    } catch {
+      // Nothing more is no reason to lose the session.
+    }
+  }
+  const own = pick(r);
+  const out: SessionView = { ...r, ...(extras ?? {}), ...own };
+  const model = cleanModel(out.model);
+  if (model) out.model = model;
+  else delete out.model;
+  return out;
+}
+
+/** The extra fields a record carries. */
+function pick(r: SessionExtras): SessionExtras {
+  const out: Record<string, unknown> = {};
+  for (const k of EXTRA_FIELDS) if (r[k] !== undefined) out[k] = r[k];
+  return out as SessionExtras;
+}
+
 export interface WatchOptions extends LoadOptions {
   git: boolean;
   debounceMs: number;
@@ -129,6 +174,10 @@ export interface WatchOptions extends LoadOptions {
   passive?: PassiveSource[];
   /** How often the passive readers' logs are looked at (a `stat` each, a read only if one grew). */
   filePollMs?: number;
+  /** Claude Code's config folders, to read each Claude session's transcript; none: not read. */
+  claudeDirs?: string[];
+  /** Prices and context windows by model (see pricing.ts). */
+  prices?: readonly Price[];
 }
 
 export interface WatchHooks {
@@ -150,6 +199,9 @@ export function watchSessions(o: WatchOptions, h: WatchHooks): () => void {
   let watcher: FSWatcher | undefined;
   const passive = o.passive ?? [];
   let lastSig = '';
+  const prices = o.prices ?? DEFAULT_PRICES;
+  const claude: ClaudeTranscripts | undefined = o.claudeDirs?.length ? createClaudeTranscripts(o.claudeDirs, prices) : undefined;
+  const extrasOf = o.extrasOf ?? (claude ? (r: SessionView) => (r.provider === 'claude' ? claude.extrasOf(r, now()) : undefined) : undefined);
 
   const reload = async (): Promise<void> => {
     if (stopped) return;
@@ -161,9 +213,10 @@ export function watchSessions(o: WatchOptions, h: WatchHooks): () => void {
     running = true;
     try {
       const t = now();
-      const extra = passive.length ? readPassive(passive, t, o.fileStaleMs ?? o.staleMs) : [];
+      const extra = passive.length ? readPassive(passive, t, o.fileStaleMs ?? o.staleMs, prices) : [];
       lastSig = signature(extra);
-      const sessions = await loadSessions(o, enrich, t, (r) => h.log(`dropped dead session ${r.project} (${r.state}, silent for ${Math.round((t - r.updated) / 60_000)} min)`), extra);
+      const sessions = await loadSessions({ ...o, extrasOf }, enrich, t, (r) => h.log(`dropped dead session ${r.project} (${r.state}, silent for ${Math.round((t - r.updated) / 60_000)} min)`), extra);
+      claude?.sweep();
       if (!stopped) h.emit({ sessions, zombieMs: o.zombieMs });
     } catch (err) {
       h.log(`reading ${o.dir} failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -212,7 +265,7 @@ export function watchSessions(o: WatchOptions, h: WatchHooks): () => void {
   const filePoll = passive.length
     ? setInterval(() => {
         if (stopped || running) return;
-        const sig = signature(readPassive(passive, now(), o.fileStaleMs ?? o.staleMs));
+        const sig = signature(readPassive(passive, now(), o.fileStaleMs ?? o.staleMs, prices));
         if (sig !== lastSig) schedule();
       }, Math.max(1000, o.filePollMs ?? 3000))
     : undefined;
@@ -232,5 +285,5 @@ export function watchSessions(o: WatchOptions, h: WatchHooks): () => void {
 
 /** What a repaint depends on, of the passive sessions. */
 function signature(sessions: SessionView[]): string {
-  return sessions.map((r) => `${r.provider}/${r.session_id}:${r.state}:${r.updated}:${r.detail}`).sort().join('|');
+  return sessions.map((r) => `${r.provider}/${r.session_id}:${r.state}:${r.updated}:${r.model ?? ''}:${r.tokens ?? ''}:${r.detail}`).sort().join('|');
 }

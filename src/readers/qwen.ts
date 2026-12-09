@@ -5,7 +5,8 @@
  * "-">/chats/<session id>.jsonl` (the base moves with `QWEN_RUNTIME_DIR`),
  * one `ChatRecord` per line: `{ sessionId, timestamp, type: 'user' |
  * 'assistant' | 'tool_result' | 'system', subtype?, cwd, message?: { role,
- * parts } }`. Next to it, interactive sessions keep
+ * parts }, model? }` (`model`, on the model's answers: the model that gave
+ * it). Next to it, interactive sessions keep
  * `<session id>.runtime.json` (`{ pid, hostname, session_id, work_dir, … }`)
  * "so external observers can find live sessions": a dead `pid` on this
  * machine means the session ended.
@@ -64,6 +65,7 @@ export function parseQwenChat(path: string, size: number, mtime: number): Sessio
   let last = 0;
   let detail = '';
   let event = '';
+  let model: string | undefined;
   for (const line of lastLines(path, size, 256 * 1024)) {
     const r = parseObject(line);
     if (!r || typeof r.type !== 'string') continue;
@@ -88,6 +90,7 @@ export function parseQwenChat(path: string, size: number, mtime: number): Sessio
     } else if (r.type === 'tool_result') {
       set('active', 'tool_result');
     } else if (r.type === 'assistant') {
+      if (typeof r.model === 'string') model = r.model;
       const call = parts.find((p) => p.functionCall)?.functionCall;
       if (call) {
         set('active', 'assistant');
@@ -103,7 +106,7 @@ export function parseQwenChat(path: string, size: number, mtime: number): Sessio
     }
   }
   if (!state) return null;
-  return passiveRecord('qwen', id, { state, since, updated: Math.max(last, mtime), detail: oneLine(detail), event, cwd });
+  return passiveRecord('qwen', id, { state, since, updated: Math.max(last, mtime), detail: oneLine(detail), event, cwd, model });
 }
 
 /** Is the process the sidecar names gone? Only judged for this machine. */

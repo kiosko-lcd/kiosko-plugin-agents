@@ -20,6 +20,9 @@
  * permission. The interactive shell shows approvals from its own hub without
  * logging them, so there a prompt reads as "working": wire Kimi's
  * Notification `permission_prompt` hook for that (see the README).
+ *
+ * The model is not written to the Wire log nor to the session's `state.json`,
+ * so Kimi's sessions carry none.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -12,6 +12,9 @@
  *     binary). A step's `metadata` blob carries the tool's name (field 4.2,
  *     the same name agy's hooks get: `run_command`, `edit_file`…), when it
  *     last changed (field 8) and its status history (field 26: status, time).
+ *     Its `gen_metadata` table has one row per model call; field 1.19 of the
+ *     blob is the name of the model that answered (`gemini-3-pro`…), and
+ *     nothing else of it is decoded.
  *   - `conversation_summaries.db`: one row per conversation, with its
  *     `workspace_uris` (the folder it works in) and `parent_conversation_id`
  *     (sub-agents).
@@ -24,7 +27,8 @@
  * hold agy up: a database whose WAL is empty is opened `immutable` (no `-wal`
  * or `-shm` touched at all); one with a WAL, `mode=ro&readonly_shm=1`, which
  * reads the shared index without writing to it. Only step numbers, statuses,
- * tool names and times are read: never what you or the agent wrote.
+ * tool names, times and model names are read: never what you or the agent
+ * wrote.
  *
  * What it can tell: idle (opened, nothing asked yet), working (a step
  * pending, running or generating, or a tool just done), permission (a tool
@@ -240,6 +244,44 @@ export interface AgyRead {
   updated?: number;
   detail: string;
   event: string;
+  /** The model of the last model call, from `gen_metadata`. */
+  model?: string;
+}
+
+/** How many of the last model calls are looked at for a model name (the newest may be still running, without one). */
+const LAST_GENERATIONS = 4;
+const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,79}$/;
+
+/**
+ * The model named in one `gen_metadata` blob: field 1 (the call's result),
+ * its field 19. The other fields are skipped over, never decoded.
+ */
+export function genModel(blob: Uint8Array | null | undefined): string | undefined {
+  if (!blob?.length) return undefined;
+  try {
+    for (const [f, wt, v] of fields(blob)) {
+      if (f !== 1 || wt !== 2) continue;
+      for (const [g, gt, w] of fields(v as Uint8Array)) {
+        if (g !== 19 || gt !== 2) continue;
+        const name = Buffer.from(w as Uint8Array).toString('utf8');
+        if (MODEL_NAME.test(name)) return name;
+      }
+    }
+  } catch {
+    // Not understood: no model.
+  }
+  return undefined;
+}
+
+/** The model of the newest model call that names one, or undefined. */
+export function readModel(db: DatabaseSync): string | undefined {
+  const cols = columns(db, 'gen_metadata');
+  if (!cols.has('idx') || !cols.has('data')) return undefined;
+  for (const r of db.prepare(`SELECT data FROM gen_metadata ORDER BY idx DESC LIMIT ${LAST_GENERATIONS}`).all() as Record<string, unknown>[]) {
+    const m = genModel(r.data as Uint8Array | undefined);
+    if (m) return m;
+  }
+  return undefined;
 }
 
 /** The state of a conversation from its last steps, newest first. */
@@ -283,7 +325,14 @@ export function readConversation(path: string, walSize: number): AgyRead {
     }));
     const hasMeta = cols.has('metadata');
     const one = hasMeta ? db.prepare('SELECT metadata FROM steps WHERE idx = ?') : undefined;
-    return deriveAgy(steps, (idx) => stepMeta(one?.get(idx)?.metadata as Uint8Array | undefined));
+    const read = deriveAgy(steps, (idx) => stepMeta(one?.get(idx)?.metadata as Uint8Array | undefined));
+    let model: string | undefined;
+    try {
+      model = readModel(db);
+    } catch {
+      // An older database without the table: no model.
+    }
+    return model ? { ...read, model } : read;
   } finally {
     db.close();
   }
@@ -415,6 +464,7 @@ export function createAgyReader(opts: AgyReaderOptions = {}): PassiveReader {
         detail: r.detail,
         event: r.event,
         cwd: info?.cwd,
+        model: r.model,
       });
       if (live) rec.live = true;
       out.push(rec);
