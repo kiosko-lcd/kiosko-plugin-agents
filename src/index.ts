@@ -11,7 +11,8 @@ import { DEMO_VITALS, demoScenario, scenario } from './demo.ts';
 import { drawSessions, drawSummaryStrip } from './draw.ts';
 import { STATE_LABEL } from './texts.ts';
 import { DEFAULT_TEXTS, levelFor, runnerPlayer } from './platformer.ts';
-import { passiveSources, resolveDir, watchSessions } from './source.ts';
+import { claudeDirs, passiveSources, resolveDir, watchSessions } from './source.ts';
+import { DEFAULT_PRICES, type Price } from './pricing.ts';
 import { filterSessions, needsPermission, sessionsOf, SESSIONS_SOURCE, type SessionsData, type SessionState } from './types.ts';
 
 export type { SessionView, SessionsData, Weight } from './types.ts';
@@ -21,11 +22,11 @@ export const sessionsSource = defineSource({
   id: 'sessions',
   name: { en: 'AI agent sessions', es: 'Sesiones de agentes IA', 'zh-Hant': 'AI 代理工作階段', 'zh-Hans': 'AI 智能体会话', de: 'KI-Agenten-Sitzungen' },
   description: {
-    en: 'Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.',
-    es: 'Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.',
-    'zh-Hant': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。',
-    'zh-Hans': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。',
-    de: 'Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status.',
+    en: 'Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.',
+    es: 'Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.',
+    'zh-Hant': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。',
+    'zh-Hans': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。',
+    de: 'Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status.',
   },
   options: t.object({
     dir: t.string({
@@ -102,6 +103,18 @@ export const sessionsSource = defineSource({
       },
     }),
     kimiDir: t.string({ default: '', format: 'path', risk: 'path', advanced: true, label: { en: 'Kimi folder', es: 'Carpeta de Kimi', 'zh-Hant': 'Kimi 資料夾', 'zh-Hans': 'Kimi 文件夹', de: 'Kimi-Ordner' }, help: { en: 'Empty: $KIMI_SHARE_DIR or ~/.kimi.', es: 'Vacío: $KIMI_SHARE_DIR o ~/.kimi.', 'zh-Hant': '留空：$KIMI_SHARE_DIR 或 ~/.kimi。', 'zh-Hans': '留空：$KIMI_SHARE_DIR 或 ~/.kimi。', de: 'Leer: $KIMI_SHARE_DIR oder ~/.kimi.' } }),
+    agy: t.boolean({
+      default: true,
+      label: { en: 'Read Antigravity CLI sessions', es: 'Leer las sesiones de Antigravity CLI', 'zh-Hant': '讀取 Antigravity CLI 工作階段', 'zh-Hans': '读取 Antigravity CLI 会话', de: 'Antigravity-CLI-Sitzungen lesen' },
+      help: {
+        en: 'agy, from its own state in ~/.gemini/antigravity-cli, if that folder exists; no hook needed. Working, done, a question for you, waiting for your permission and closed. Read only: nothing there is written or locked.',
+        es: 'agy, de su propio estado en ~/.gemini/antigravity-cli, si existe esa carpeta; no hace falta hook. Trabajando, terminada, una pregunta para ti, esperando tu permiso y cerrada. Sólo lectura: allí no se escribe ni se bloquea nada.',
+        'zh-Hant': 'agy，從它自己在 ~/.gemini/antigravity-cli 的狀態讀取（若該資料夾存在），不需要 hook。可分辨執行中、已完成、有問題問你、等待你的權限與已關閉。唯讀：不會在那裡寫入或鎖定任何東西。',
+        'zh-Hans': 'agy，从它自己在 ~/.gemini/antigravity-cli 的状态读取（如果该文件夹存在），不需要 hook。可区分运行中、已完成、有问题问你、等待你的权限和已关闭。只读：不会在那里写入或锁定任何东西。',
+        de: 'agy, aus seinem eigenen Zustand in ~/.gemini/antigravity-cli, falls der Ordner existiert; kein Hook nötig. Arbeitet, fertig, eine Frage an dich, wartet auf deine Freigabe und geschlossen. Nur lesend: dort wird nichts geschrieben oder gesperrt.',
+      },
+    }),
+    agyDir: t.string({ default: '', format: 'path', risk: 'path', advanced: true, label: { en: 'Antigravity CLI folder', es: 'Carpeta de Antigravity CLI', 'zh-Hant': 'Antigravity CLI 資料夾', 'zh-Hans': 'Antigravity CLI 文件夹', de: 'Antigravity-CLI-Ordner' }, help: { en: 'Empty: ~/.gemini/antigravity-cli.', es: 'Vacío: ~/.gemini/antigravity-cli.', 'zh-Hant': '留空：~/.gemini/antigravity-cli。', 'zh-Hans': '留空：~/.gemini/antigravity-cli。', de: 'Leer: ~/.gemini/antigravity-cli.' } }),
     statusFiles: t.boolean({
       default: true,
       label: { en: 'Read status files', es: 'Leer ficheros de estado', 'zh-Hant': '讀取狀態檔', 'zh-Hans': '读取状态文件', de: 'Statusdateien lesen' },
@@ -114,6 +127,50 @@ export const sessionsSource = defineSource({
       },
     }),
     statusDir: t.string({ default: '', format: 'path', risk: 'path', advanced: true, label: { en: 'Status files folder', es: 'Carpeta de ficheros de estado', 'zh-Hant': '狀態檔資料夾', 'zh-Hans': '状态文件文件夹', de: 'Ordner der Statusdateien' }, help: { en: 'Empty: $KIOSKO_AGENTS_STATUS_DIR or ~/.config/kiosko/agents.', es: 'Vacío: $KIOSKO_AGENTS_STATUS_DIR o ~/.config/kiosko/agents.', 'zh-Hant': '留空：$KIOSKO_AGENTS_STATUS_DIR 或 ~/.config/kiosko/agents。', 'zh-Hans': '留空：$KIOSKO_AGENTS_STATUS_DIR 或 ~/.config/kiosko/agents。', de: 'Leer: $KIOSKO_AGENTS_STATUS_DIR oder ~/.config/kiosko/agents.' } }),
+    claudeTranscripts: t.boolean({
+      default: true,
+      label: { en: 'Read Claude Code’s transcripts', es: 'Leer las transcripciones de Claude Code', 'zh-Hant': '讀取 Claude Code 的對話紀錄', 'zh-Hans': '读取 Claude Code 的对话记录', de: 'Transkripte von Claude Code lesen' },
+      help: {
+        en: 'Each session’s transcript in ~/.claude/projects gives its model, tokens, cost, how full its context is, sub-agents, permission mode, effort, API errors and pull request. Only those fields are read, nothing of the conversation, and nothing is stored.',
+        es: 'La transcripción de cada sesión en ~/.claude/projects da su modelo, tokens, coste, lo lleno que está su contexto, subagentes, modo de permisos, esfuerzo, errores de la API y pull request. Sólo se leen esos campos, nada de la conversación, y no se guarda nada.',
+        'zh-Hant': '每個工作階段在 ~/.claude/projects 的對話紀錄提供其模型、token、費用、上下文使用比例、子代理、權限模式、推理強度、API 錯誤與 Pull Request。只讀取這些欄位，不讀對話內容，也不儲存任何東西。',
+        'zh-Hans': '每个会话在 ~/.claude/projects 的对话记录提供其模型、token、费用、上下文使用比例、子智能体、权限模式、推理强度、API 错误和 Pull Request。只读取这些字段，不读对话内容，也不保存任何东西。',
+        de: 'Das Transkript jeder Sitzung in ~/.claude/projects liefert Modell, Tokens, Kosten, Füllstand des Kontexts, Sub-Agenten, Berechtigungsmodus, Denkaufwand, API-Fehler und Pull Request. Nur diese Felder werden gelesen, nichts vom Gespräch, und nichts wird gespeichert.',
+      },
+    }),
+    claudeDirs: t.list(t.string({ format: 'path', risk: 'path' }), {
+      advanced: true,
+      label: { en: 'Claude Code folders', es: 'Carpetas de Claude Code', 'zh-Hant': 'Claude Code 資料夾', 'zh-Hans': 'Claude Code 文件夹', de: 'Claude-Code-Ordner' },
+      help: {
+        en: 'Its config folders, if you use more than one. Empty: $CLAUDE_CONFIG_DIR and ~/.claude.',
+        es: 'Sus carpetas de configuración, si usas más de una. Vacío: $CLAUDE_CONFIG_DIR y ~/.claude.',
+        'zh-Hant': '它的設定資料夾（若你使用不只一個）。留空：$CLAUDE_CONFIG_DIR 與 ~/.claude。',
+        'zh-Hans': '它的配置文件夹（如果你使用不止一个）。留空：$CLAUDE_CONFIG_DIR 和 ~/.claude。',
+        de: 'Seine Konfigurationsordner, falls du mehrere nutzt. Leer: $CLAUDE_CONFIG_DIR und ~/.claude.',
+      },
+    }),
+    prices: t.list(
+      t.object({
+        pattern: t.string({ label: { en: 'Model', es: 'Modelo', 'zh-Hant': '模型', 'zh-Hans': '模型', de: 'Modell' }, help: { en: 'Name or pattern: * matches anything.', es: 'Nombre o patrón: * vale por cualquier cosa.', 'zh-Hant': '名稱或模式：* 比對任何內容。', 'zh-Hans': '名称或模式：* 匹配任意内容。', de: 'Name oder Muster: * passt auf alles.' } }),
+        input: t.number({ min: 0, label: { en: 'Input, $ per million tokens', es: 'Entrada, $ por millón de tokens', 'zh-Hant': '輸入，每百萬 token 美元', 'zh-Hans': '输入，每百万 token 美元', de: 'Eingabe, $ pro Million Tokens' } }),
+        output: t.number({ min: 0, label: { en: 'Output, $ per million tokens', es: 'Salida, $ por millón de tokens', 'zh-Hant': '輸出，每百萬 token 美元', 'zh-Hans': '输出，每百万 token 美元', de: 'Ausgabe, $ pro Million Tokens' } }),
+        cacheRead: t.number({ min: 0, label: { en: 'Cache read, $ per million (empty: 10 % of input)', es: 'Lectura de caché, $ por millón (vacío: 10 % de la entrada)', 'zh-Hant': '快取讀取，每百萬美元（留空：輸入的 10%）', 'zh-Hans': '缓存读取，每百万美元（留空：输入的 10%）', de: 'Cache lesen, $ pro Million (leer: 10 % der Eingabe)' } }),
+        cacheWrite: t.number({ min: 0, label: { en: 'Cache write, $ per million (empty: 125 % of input)', es: 'Escritura de caché, $ por millón (vacío: 125 % de la entrada)', 'zh-Hant': '快取寫入，每百萬美元（留空：輸入的 125%）', 'zh-Hans': '缓存写入，每百万美元（留空：输入的 125%）', de: 'Cache schreiben, $ pro Million (leer: 125 % der Eingabe)' } }),
+        context: t.integer({ min: 0, label: { en: 'Context window, tokens', es: 'Ventana de contexto, tokens', 'zh-Hant': '上下文視窗，token', 'zh-Hans': '上下文窗口，token', de: 'Kontextfenster, Tokens' } }),
+      }),
+      {
+        default: DEFAULT_PRICES,
+        advanced: true,
+        label: { en: 'Model prices and context windows', es: 'Precios y ventanas de contexto de los modelos', 'zh-Hant': '模型價格與上下文視窗', 'zh-Hans': '模型价格和上下文窗口', de: 'Modellpreise und Kontextfenster' },
+        help: {
+          en: 'For the cost (equivalent to API list prices; with a subscription it is not what you pay) and how full the context is. First match wins. A model not listed has no cost. Defaults: list prices of December 2026.',
+          es: 'Para el coste (equivalente al precio de la API; con suscripción no es lo que pagas) y lo lleno que está el contexto. Gana la primera coincidencia. Un modelo que no está no tiene coste. Por defecto: precios de lista de diciembre de 2026.',
+          'zh-Hant': '用於計算費用（相當於 API 牌價；若使用訂閱方案，這不是你實際支付的金額）與上下文使用比例。以第一個符合的項目為準。未列出的模型不計費用。預設值：2026 年 12 月的牌價。',
+          'zh-Hans': '用于计算费用（相当于 API 标价；如果使用订阅方案，这不是你实际支付的金额）和上下文使用比例。以第一个匹配项为准。未列出的模型不计费用。默认值：2026 年 12 月的标价。',
+          de: 'Für die Kosten (entsprechend den API-Listenpreisen; mit einem Abo ist es nicht das, was du zahlst) und wie voll der Kontext ist. Der erste Treffer gilt. Ein nicht aufgeführtes Modell hat keine Kosten. Standard: Listenpreise vom Dezember 2026.',
+        },
+      },
+    ),
     fileStaleMs: t.duration({
       default: 15 * 60_000,
       min: 60_000,
@@ -130,10 +187,11 @@ export const sessionsSource = defineSource({
         codex: { enabled: o.codex, dir: o.codexDir },
         qwen: { enabled: o.qwen, dir: o.qwenDir },
         kimi: { enabled: o.kimi, dir: o.kimiDir },
+        agy: { enabled: o.agy, dir: o.agyDir },
         status: { enabled: o.statusFiles, dir: o.statusDir },
       },
     });
-    return watchSessions({ ...o, dir: resolveDir(o.dir), passive }, { emit, log: ctx.log, signal: ctx.signal });
+    return watchSessions({ ...o, dir: resolveDir(o.dir), passive, claudeDirs: o.claudeTranscripts ? claudeDirs(o.claudeDirs) : [], prices: o.prices as Price[] }, { emit, log: ctx.log, signal: ctx.signal });
   },
   demo: ({ now, locale }) => ({ sessions: scenario(demoScenario(locale), now), zombieMs: 15 * 60_000 }),
 });
@@ -176,6 +234,25 @@ const sessionsOptions = t.object({
   align: t.enum(['left', 'center', 'right'] as const, { label: { en: 'Alignment', es: 'Alineación', 'zh-Hant': '對齊', 'zh-Hans': '对齐', de: 'Ausrichtung' }, labels: { left: { en: 'Left', es: 'Izquierda', 'zh-Hant': '靠左', 'zh-Hans': '左对齐', de: 'Links' }, center: { en: 'Centre', es: 'Centro', 'zh-Hant': '置中', 'zh-Hans': '居中', de: 'Mitte' }, right: { en: 'Right', es: 'Derecha', 'zh-Hant': '靠右', 'zh-Hans': '右对齐', de: 'Rechts' } } }),
   showGit: t.boolean({ default: true, label: { en: 'Show uncommitted files', es: 'Mostrar ficheros sin commit', 'zh-Hant': '顯示未提交的檔案', 'zh-Hans': '显示未提交的文件', de: 'Nicht committete Dateien zeigen' } }),
   showId: t.boolean({ default: true, label: { en: 'Show the console id', es: 'Mostrar el id de la consola', 'zh-Hant': '顯示終端機 ID', 'zh-Hans': '显示终端 ID', de: 'Konsolen-ID zeigen' }, help: { en: 'PROVIDER · ABC123 in the corner, to tell two consoles of one project apart.', es: 'PROVEEDOR · ABC123 en la esquina, para distinguir dos consolas del mismo proyecto.', 'zh-Hant': '角落顯示 PROVIDER · ABC123，用來區分同一專案的兩個終端機。', 'zh-Hans': '在角落显示 PROVIDER · ABC123，用于区分同一项目的两个终端。', de: 'ANBIETER · ABC123 in der Ecke, um zwei Konsolen desselben Projekts auseinanderzuhalten.' } }),
+  showModel: t.boolean({ default: true, label: { en: 'Show the model', es: 'Mostrar el modelo', 'zh-Hant': '顯示模型', 'zh-Hans': '显示模型', de: 'Modell zeigen' }, help: { en: 'The model the session uses, in the corner next to the agent, when its agent says it.', es: 'El modelo que usa la sesión, en la esquina junto al agente, cuando su agente lo dice.', 'zh-Hant': '工作階段使用的模型，顯示在角落的代理名稱旁（若代理有提供）。', 'zh-Hans': '会话使用的模型，显示在角落的智能体名称旁（如果智能体提供）。', de: 'Das Modell der Sitzung, in der Ecke neben dem Agenten, wenn ihr Agent es nennt.' } }),
+  showUsage: t.enum(['cost', 'tokens', 'none'] as const, {
+    default: 'cost',
+    label: { en: 'Show what it has used', es: 'Mostrar lo que lleva gastado', 'zh-Hant': '顯示已用量', 'zh-Hans': '显示已用量', de: 'Verbrauch zeigen' },
+    help: {
+      en: 'Cost: what its tokens would cost at API list prices (tokens when its model has no price); with a subscription it is not what you pay.',
+      es: 'Coste: lo que costarían sus tokens a precio de API (tokens si su modelo no tiene precio); con suscripción no es lo que pagas.',
+      'zh-Hant': '費用：以 API 牌價計算其 token 的費用（模型沒有價格時顯示 token 數）；若你使用訂閱方案，這不是你實際支付的金額。',
+      'zh-Hans': '费用：按 API 标价计算其 token 的费用（模型没有价格时显示 token 数）；如果你使用订阅方案，这不是你实际支付的金额。',
+      de: 'Kosten: was die Tokens zu API-Listenpreisen kosten würden (Tokens, wenn das Modell keinen Preis hat); mit einem Abo ist es nicht das, was du zahlst.',
+    },
+    labels: {
+      cost: { en: 'Cost', es: 'Coste', 'zh-Hant': '費用', 'zh-Hans': '费用', de: 'Kosten' },
+      tokens: { en: 'Tokens', es: 'Tokens', 'zh-Hant': 'Token', 'zh-Hans': 'Token', de: 'Tokens' },
+      none: { en: 'Nothing', es: 'Nada', 'zh-Hant': '不顯示', 'zh-Hans': '不显示', de: 'Nichts' },
+    },
+  }),
+  showContext: t.boolean({ default: true, label: { en: 'Warn when the context is nearly full', es: 'Avisar cuando el contexto esté casi lleno', 'zh-Hant': '上下文快滿時提示', 'zh-Hans': '上下文快满时提示', de: 'Warnen, wenn der Kontext fast voll ist' }, help: { en: 'From 80 %, before the agent compacts it.', es: 'A partir del 80 %, antes de que el agente lo compacte.', 'zh-Hant': '達 80% 起顯示，在代理壓縮之前。', 'zh-Hans': '达到 80% 起显示，在智能体压缩之前。', de: 'Ab 80 %, bevor der Agent ihn verdichtet.' } }),
+  showPr: t.boolean({ default: true, label: { en: 'Show its pull request', es: 'Mostrar su pull request', 'zh-Hant': '顯示其 Pull Request', 'zh-Hans': '显示其 Pull Request', de: 'Pull Request zeigen' }, help: { en: 'The number of the pull request the session opened, when its agent says it.', es: 'El número de la pull request que abrió la sesión, cuando su agente lo dice.', 'zh-Hant': '工作階段開啟的 Pull Request 編號（若代理有提供）。', 'zh-Hans': '会话创建的 Pull Request 编号（如果智能体提供）。', de: 'Die Nummer des Pull Requests, den die Sitzung geöffnet hat, wenn ihr Agent sie nennt.' } }),
 });
 
 export const sessionsWidget = defineWidget({
@@ -190,7 +267,7 @@ export const sessionsWidget = defineWidget({
   },
   icon: 'bot',
   category: 'agents',
-  tags: ['claude', 'gemini', 'qwen', 'codex', 'opencode', 'kimi', 'ai', 'sessions', 'git'],
+  tags: ['claude', 'gemini', 'qwen', 'codex', 'opencode', 'kimi', 'antigravity', 'ai', 'sessions', 'git'],
   chrome: 'bare',
   size: { min: { w: 400, h: 200 }, preferred: { w: 1500, h: 390 } },
   options: sessionsOptions,
@@ -271,23 +348,25 @@ export const runner = defineInterlude({
 export default definePlugin({
   id: 'agents',
   name: { en: 'AI agents', es: 'Agentes IA', 'zh-Hant': 'AI 代理', 'zh-Hans': 'AI 智能体', de: 'KI-Agenten' },
-  version: '0.3.2',
+  version: '0.4.0',
   languages: ['en', 'es', 'zh-Hant', 'zh-Hans', 'de'],
   sdk: '^0.2.0',
   permissions: {
-    files: ['~/.aimonitor/sessions', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.config/kiosko/agents'],
+    // Antigravity CLI's state folder, and the system's list of file locks (Linux), which says whether an agy conversation is still open.
+    // Claude Code's transcripts give each Claude session's model (only that is read).
+    files: ['~/.aimonitor/sessions', '~/.claude/projects', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.gemini/antigravity-cli', '/proc/locks', '~/.config/kiosko/agents'],
     exec: ['git'],
     // Where each agent keeps its files when moved from its default, read only while that folder's option is empty
-    // (the options' help says which, in every language): the hook's (agent-sessions), then Codex's, Qwen's, Kimi's and the status files'.
-    env: ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', 'CODEX_HOME', 'QWEN_RUNTIME_DIR', 'KIMI_SHARE_DIR', 'KIOSKO_AGENTS_STATUS_DIR'],
+    // (the options' help says which, in every language): the hook's (agent-sessions), then Claude Code's, Codex's, Qwen's, Kimi's and the status files'.
+    env: ['AGENT_SESSIONS_DIR', 'AIMONITOR_DIR', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'QWEN_RUNTIME_DIR', 'KIMI_SHARE_DIR', 'KIOSKO_AGENTS_STATUS_DIR'],
   },
   optional: ['system/vitals'],
   description: {
-    en: 'Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.',
-    es: 'Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.',
-    'zh-Hant': '一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。',
-    'zh-Hans': '一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。',
-    de: 'Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor.',
+    en: 'Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.',
+    es: 'Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.',
+    'zh-Hant': '一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。',
+    'zh-Hans': '一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。',
+    de: 'Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor.',
   },
   author: 'Kiosko',
   license: 'MIT',

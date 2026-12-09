@@ -12,6 +12,7 @@ export const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   opencode: 'OpenCode',
   kimi: 'Kimi',
   iflow: 'iFlow',
+  agy: 'Antigravity',
   calendar: 'Calendar',
 };
 

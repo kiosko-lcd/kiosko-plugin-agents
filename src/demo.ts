@@ -3,7 +3,7 @@
  * the old dashboard was designed against, with generic names. Times are
  * relative to `now` so the elapsed counters read the same in any preview.
  */
-import type { Provider, SessionState, SessionView } from './types.ts';
+import type { Provider, SessionExtras, SessionState, SessionView } from './types.ts';
 
 const s = (n: number) => n * 1000;
 const min = (n: number) => n * 60_000;
@@ -19,6 +19,9 @@ interface Spec {
   dirty?: number;
   /** How long ago the record was written; `ago` by default. */
   updatedAgo?: number;
+  model?: string;
+  /** Tokens, cost, context, pull request… */
+  extra?: SessionExtras;
 }
 
 function rec(spec: Spec, now: number): SessionView {
@@ -34,6 +37,8 @@ function rec(spec: Spec, now: number): SessionView {
     updated: now - (spec.updatedAgo ?? spec.ago),
     event: 'PreToolUse',
     ...(spec.dirty !== undefined ? { dirty: spec.dirty } : {}),
+    ...(spec.model ? { model: spec.model } : {}),
+    ...(spec.extra ?? {}),
   };
 }
 
@@ -63,22 +68,22 @@ export function scenario(name: ScenarioName, now: number): SessionView[] {
       ];
     case 'threeClaim':
       return [
-        r({ id: 'a1b2c3d4-1111', project: 'infra', state: 'permission', detail: 'Bash: sudo systemctl restart nginx --no-block', ago: min(3) + s(41), dirty: 2 }),
+        r({ id: 'a1b2c3d4-1111', project: 'infra', state: 'permission', detail: 'Bash: sudo systemctl restart nginx --no-block', ago: min(3) + s(41), dirty: 2, model: 'claude-sonnet-5-5', extra: { cost: 3.12, tokens: 9_800_000, context: 0.86, pr: { url: 'https://github.com/acme/infra/pull/482', number: 482, repo: 'acme/infra' } } }),
         r({ id: 'b2c3d4e5-2222', project: 'web-app', state: 'waiting', detail: 'Waiting for your input', ago: min(18) + s(7), dirty: 11, provider: 'gemini' }),
-        r({ id: 'c3d4e5f6-3333', project: 'api-gateway', state: 'ready', detail: 'Tests pass; the retry backoff is capped at 30 s now.', ago: min(1) + s(4), dirty: 0, provider: 'codex' }),
-        r({ id: 'd4e5f6a7-4444', project: 'docs-site', state: 'active', detail: 'grep_search: createServer', ago: s(9), dirty: 1, provider: 'qwen' }),
+        r({ id: 'c3d4e5f6-3333', project: 'api-gateway', state: 'ready', detail: 'Tests pass; the retry backoff is capped at 30 s now.', ago: min(1) + s(4), dirty: 0, provider: 'codex', model: 'gpt-5-codex', extra: { cost: 0.84, tokens: 1_900_000, pr: { url: 'https://github.com/acme/api-gateway/pull/131', number: 131, repo: 'acme/api-gateway' } } }),
+        r({ id: 'd4e5f6a7-4444', project: 'docs-site', state: 'active', detail: 'grep_search: createServer', ago: s(9), dirty: 1, provider: 'qwen', model: 'qwen3-coder-plus', extra: { tokens: 412_000 } }),
       ];
     case 'china':
       return [
-        r({ id: 'a1b2c3d4-1111', project: 'infra', state: 'permission', detail: 'run_shell_command: sudo systemctl restart nginx', ago: min(3) + s(41), dirty: 2, provider: 'qwen' }),
+        r({ id: 'a1b2c3d4-1111', project: 'infra', state: 'permission', detail: 'run_shell_command: sudo systemctl restart nginx', ago: min(3) + s(41), dirty: 2, provider: 'qwen', model: 'qwen3-coder-plus' }),
         r({ id: 'b2c3d4e5-2222', project: 'web-app', state: 'waiting', detail: '要把旧接口一起删掉吗？', ago: min(18) + s(7), dirty: 11, provider: 'kimi' }),
         r({ id: 'c3d4e5f6-3333', project: 'api-gateway', state: 'ready', detail: '测试全部通过，重试间隔上限改为 30 秒。', ago: min(1) + s(4), dirty: 0, provider: 'iflow' }),
-        r({ id: 'd4e5f6a7-4444', project: 'docs-site', state: 'active', detail: 'read_file: docs/部署.md', ago: s(9), dirty: 1, provider: 'qwen' }),
+        r({ id: 'd4e5f6a7-4444', project: 'docs-site', state: 'active', detail: 'read_file: docs/部署.md', ago: s(9), dirty: 1, provider: 'qwen', model: 'qwen3-coder-flash' }),
       ];
     case 'local':
       return [
         r({ id: 'a1b2c3d4-1111', project: 'web-app', state: 'permission', detail: 'bash: npm publish', ago: min(2) + s(18), dirty: 3, provider: 'opencode' }),
-        r({ id: 'b2c3d4e5-2222', project: 'api-gateway', state: 'ready', detail: 'Done: the handler now streams the CSV.', ago: min(6), dirty: 4, provider: 'codex' }),
+        r({ id: 'b2c3d4e5-2222', project: 'api-gateway', state: 'ready', detail: 'Done: the handler now streams the CSV.', ago: min(6), dirty: 4, provider: 'codex', model: 'gpt-5-codex' }),
         r({ id: 'c3d4e5f6-3333', project: 'notes', state: 'active', detail: 'exec_command: ollama run qwen3-coder', ago: s(33), dirty: 0, provider: 'codex' }),
       ];
     case 'quiet':

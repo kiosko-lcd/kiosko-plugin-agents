@@ -4,7 +4,8 @@
  */
 import { basename } from 'node:path';
 import type { Stats } from 'node:fs';
-import type { SessionState, SessionView } from '../types.ts';
+import type { Price } from '../pricing.ts';
+import type { SessionExtras, SessionState, SessionView } from '../types.ts';
 
 export interface ReaderOptions {
   /** The agent's own data folder (`~/.codex`, `~/.qwen`…), already expanded. */
@@ -12,6 +13,8 @@ export interface ReaderOptions {
   now: number;
   /** Logs not written for this long are not even opened. */
   maxAgeMs: number;
+  /** Prices and context windows by model, for the readers whose logs count tokens. */
+  prices?: readonly Price[];
 }
 
 /** Reads the live sessions of one agent from its own files. Never throws. */
@@ -28,6 +31,10 @@ export interface Derived {
   event: string;
   cwd?: string;
   started?: number;
+  /** The model the agent's files name for its last answer (see `cleanModel`). */
+  model?: string;
+  /** Tokens, cost and the rest, where the agent's files say them. */
+  extras?: SessionExtras;
 }
 
 export function passiveRecord(provider: string, id: string, d: Derived): SessionView {
@@ -44,7 +51,24 @@ export function passiveRecord(provider: string, id: string, d: Derived): Session
   };
   if (d.cwd) rec.cwd = d.cwd;
   if (d.started !== undefined && Number.isFinite(d.started)) rec.started = d.started;
+  for (const [k, v] of Object.entries(d.extras ?? {})) if (v !== undefined) (rec as unknown as Record<string, unknown>)[k] = v;
+  const model = cleanModel(d.model);
+  if (model) rec.model = model;
   return rec;
+}
+
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,79}$/;
+
+/**
+ * A model name as an agent's files write it (`claude-opus-4-1`,
+ * `gpt-5-codex`, `gemini-2.5-pro`…), or undefined if it isn't one: a short
+ * identifier, never a sentence. Placeholders that aren't a model, like
+ * Claude Code's `<synthetic>` for its own messages, fail the alphabet.
+ */
+export function cleanModel(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const m = v.trim();
+  return MODEL.test(m) ? m : undefined;
 }
 
 /**

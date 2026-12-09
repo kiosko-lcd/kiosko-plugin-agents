@@ -5,10 +5,13 @@
  *     ~/.config/kiosko/agents/<anything>.json
  *     { "agent": "opencode", "id": "ses_42", "state": "permission",
  *       "cwd": "/home/me/web-app", "detail": "bash: npm publish",
- *       "updated": 1790000000000 }
+ *       "model": "gpt-5", "updated": 1790000000000 }
  *
  * `state`: `working` | `permission` | `input` | `done` | `idle` (or this
- * protocol's own names: `active`, `waiting`, `ready`). Only `agent` and
+ * protocol's own names: `active`, `waiting`, `ready`). Optional, if the
+ * writer knows them: `model` (the model the session uses), `tokens` (used so
+ * far), `cost` (dollars so far, as the agent counts them), `context` (how
+ * full its context window is, 0–1) and `subagents` (running now). Only `agent` and
  * `state` are required: `id` defaults to the file name, `updated` to the
  * file's modification time. Delete the file when the session ends.
  *
@@ -22,7 +25,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { passiveRecord, type PassiveReader } from './common.ts';
 import { list, oneLine, parseObject, statOf, toMs } from './files.ts';
-import type { SessionState, SessionView } from '../types.ts';
+import type { SessionExtras, SessionState, SessionView } from '../types.ts';
 
 export const STATUS_MAX_BYTES = 16 * 1024;
 export const STATUS_MAX_FILES = 200;
@@ -56,7 +59,14 @@ export function parseStatus(raw: unknown, fileId: string, mtime: number, now: nu
   // A clock in the future would keep it alive forever.
   const updated = Math.min(Number.isFinite(t) ? t : mtime, now);
   const s = toMs(o.since);
-  const rec = passiveRecord(agent, id, { state, since: Number.isFinite(s) ? s : updated, updated, detail: oneLine(o.detail), event: 'status-file', cwd });
+  const extras: SessionExtras = {};
+  const num = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
+  extras.tokens = num(o.tokens, 1e13);
+  extras.cost = num(o.cost, 1e7);
+  extras.context = num(o.context, 1);
+  const sub = num(o.subagents, 1000);
+  extras.subagents = sub !== undefined ? Math.floor(sub) : undefined;
+  const rec = passiveRecord(agent, id, { state, since: Number.isFinite(s) ? s : updated, updated, detail: oneLine(o.detail), event: 'status-file', cwd, model: o.model, extras });
   return Number.isFinite(s) ? rec : { ...rec, since: undefined };
 }
 
