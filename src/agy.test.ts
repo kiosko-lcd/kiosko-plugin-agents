@@ -182,7 +182,8 @@ test('agy: workspace URIs → folder', () => {
 
 // --- the reader ---------------------------------------------------------------
 
-test('agy reader: open sessions by their presence lock, closed ones gone, folders and sub-agents from the summaries', () => {
+// Lock lines name inodes; Windows has none to match, and there agy is read by its last write (next test).
+test('agy reader: open sessions by their presence lock, closed ones gone, folders and sub-agents from the summaries', { skip: process.platform === 'win32' }, () => {
   const root = tmp();
   const now = Date.now();
   try {

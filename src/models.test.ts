@@ -206,9 +206,9 @@ test('Claude transcripts: found by the session’s folder, or in any project fol
 });
 
 test('claudeDirs: typed folders, else $CLAUDE_CONFIG_DIR and ~/.claude', () => {
-  assert.deepEqual(claudeDirs([], {}, '/h'), ['/h/.claude']);
-  assert.deepEqual(claudeDirs([' '], { CLAUDE_CONFIG_DIR: '~/.claude-work' }, '/h'), ['/h/.claude-work', '/h/.claude']);
-  assert.deepEqual(claudeDirs(['~/a', '/b', '~/a'], { CLAUDE_CONFIG_DIR: '/x' }, '/h'), ['/h/a', '/b']);
+  assert.deepEqual(claudeDirs([], {}, '/h'), [join('/h', '.claude')]);
+  assert.deepEqual(claudeDirs([' '], { CLAUDE_CONFIG_DIR: '~/.claude-work' }, '/h'), [join('/h', '.claude-work'), join('/h', '.claude')]);
+  assert.deepEqual(claudeDirs(['~/a', '/b', '~/a'], { CLAUDE_CONFIG_DIR: '/x' }, '/h'), [join('/h', 'a'), '/b']);
 });
 
 test('prices: first match, [1m] and models/ ignored for matching; cache defaults; a model without price has no cost', () => {
