@@ -24,6 +24,8 @@ export const TEXT = {
   gitDirty: { en: 'git {n} uncommitted', es: 'git {n} sin commit', 'zh-Hant': 'git：{n} 個未提交變更', 'zh-Hans': 'git：{n} 个未提交更改', de: 'git {n} offen' },
   more: { en: '+{n} more', es: '+{n} más', 'zh-Hant': '還有 {n} 個', 'zh-Hans': '还有 {n} 个', de: '+{n} weitere' },
   nobody: { en: 'nobody waiting', es: 'nadie espera', 'zh-Hant': '沒有人在等', 'zh-Hans': '无人等待', de: 'niemand wartet' },
+  context: { en: 'context {n}%', es: 'contexto {n}%', 'zh-Hant': '上下文 {n}%', 'zh-Hans': '上下文 {n}%', de: 'Kontext {n}%' },
+  tokens: { en: '{n} tok', es: '{n} tok', 'zh-Hant': '{n} tok', 'zh-Hans': '{n} tok', de: '{n} tok' },
   noSessions: { en: 'No agent sessions', es: 'Sin sesiones de agentes', 'zh-Hant': '沒有代理工作階段', 'zh-Hans': '没有智能体会话', de: 'Keine Agenten-Sitzungen' },
 } satisfies Record<string, Localized>;
 
