@@ -9,13 +9,13 @@
     "zh-Hans": "AI 智能体",
     "de": "KI-Agenten"
   },
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": {
-    "en": "Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.",
-    "es": "Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.",
-    "zh-Hant": "一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。",
-    "zh-Hans": "一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。",
-    "de": "Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor."
+    "en": "Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.",
+    "es": "Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.",
+    "zh-Hant": "一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。",
+    "zh-Hans": "一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。",
+    "de": "Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor."
   },
   "author": "Kiosko",
   "license": "MIT",
@@ -45,6 +45,7 @@
     "codex",
     "opencode",
     "kimi",
+    "antigravity",
     "ai",
     "sessions",
     "git",
@@ -57,6 +58,8 @@
       "~/.qwen/projects",
       "~/.kimi/sessions",
       "~/.kimi/kimi.json",
+      "~/.gemini/antigravity-cli",
+      "/proc/locks",
       "~/.config/kiosko/agents"
     ],
     "exec": [
@@ -95,6 +98,13 @@
     },
     {
       "path": "agents/sessions: kimiDir",
+      "risk": [
+        "path"
+      ],
+      "secret": false
+    },
+    {
+      "path": "agents/sessions: agyDir",
       "risk": [
         "path"
       ],
@@ -141,6 +151,7 @@
         "codex",
         "opencode",
         "kimi",
+        "antigravity",
         "ai",
         "sessions",
         "git"
@@ -688,11 +699,11 @@
         "de": "KI-Agenten-Sitzungen"
       },
       "description": {
-        "en": "Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.",
-        "es": "Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.",
-        "zh-Hant": "Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。",
-        "zh-Hans": "Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。",
-        "de": "Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status."
+        "en": "Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.",
+        "es": "Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.",
+        "zh-Hant": "Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。",
+        "zh-Hans": "Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。",
+        "de": "Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status."
       },
       "polled": false,
       "options": {
@@ -710,6 +721,8 @@
           "qwenDir": "",
           "kimi": true,
           "kimiDir": "",
+          "agy": true,
+          "agyDir": "",
           "statusFiles": true,
           "statusDir": "",
           "fileStaleMs": 900000,
@@ -1012,6 +1025,53 @@
                 "zh-Hant": "留空：$KIMI_SHARE_DIR 或 ~/.kimi。",
                 "zh-Hans": "留空：$KIMI_SHARE_DIR 或 ~/.kimi。",
                 "de": "Leer: $KIMI_SHARE_DIR oder ~/.kimi."
+              },
+              "advanced": true,
+              "format": "path"
+            },
+            "x-risk": "path",
+            "type": "string"
+          },
+          "agy": {
+            "title": "Read Antigravity CLI sessions",
+            "description": "agy, from its own state in ~/.gemini/antigravity-cli, if that folder exists; no hook needed. Working, done, a question for you, waiting for your permission and closed. Read only: nothing there is written or locked.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Read Antigravity CLI sessions",
+                "es": "Leer las sesiones de Antigravity CLI",
+                "zh-Hant": "讀取 Antigravity CLI 工作階段",
+                "zh-Hans": "读取 Antigravity CLI 会话",
+                "de": "Antigravity-CLI-Sitzungen lesen"
+              },
+              "help": {
+                "en": "agy, from its own state in ~/.gemini/antigravity-cli, if that folder exists; no hook needed. Working, done, a question for you, waiting for your permission and closed. Read only: nothing there is written or locked.",
+                "es": "agy, de su propio estado en ~/.gemini/antigravity-cli, si existe esa carpeta; no hace falta hook. Trabajando, terminada, una pregunta para ti, esperando tu permiso y cerrada. Sólo lectura: allí no se escribe ni se bloquea nada.",
+                "zh-Hant": "agy，從它自己在 ~/.gemini/antigravity-cli 的狀態讀取（若該資料夾存在），不需要 hook。可分辨執行中、已完成、有問題問你、等待你的權限與已關閉。唯讀：不會在那裡寫入或鎖定任何東西。",
+                "zh-Hans": "agy，从它自己在 ~/.gemini/antigravity-cli 的状态读取（如果该文件夹存在），不需要 hook。可区分运行中、已完成、有问题问你、等待你的权限和已关闭。只读：不会在那里写入或锁定任何东西。",
+                "de": "agy, aus seinem eigenen Zustand in ~/.gemini/antigravity-cli, falls der Ordner existiert; kein Hook nötig. Arbeitet, fertig, eine Frage an dich, wartet auf deine Freigabe und geschlossen. Nur lesend: dort wird nichts geschrieben oder gesperrt."
+              }
+            },
+            "type": "boolean"
+          },
+          "agyDir": {
+            "title": "Antigravity CLI folder",
+            "description": "Empty: ~/.gemini/antigravity-cli.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Antigravity CLI folder",
+                "es": "Carpeta de Antigravity CLI",
+                "zh-Hant": "Antigravity CLI 資料夾",
+                "zh-Hans": "Antigravity CLI 文件夹",
+                "de": "Antigravity-CLI-Ordner"
+              },
+              "help": {
+                "en": "Empty: ~/.gemini/antigravity-cli.",
+                "es": "Vacío: ~/.gemini/antigravity-cli.",
+                "zh-Hant": "留空：~/.gemini/antigravity-cli。",
+                "zh-Hans": "留空：~/.gemini/antigravity-cli。",
+                "de": "Leer: ~/.gemini/antigravity-cli."
               },
               "advanced": true,
               "format": "path"

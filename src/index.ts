@@ -21,11 +21,11 @@ export const sessionsSource = defineSource({
   id: 'sessions',
   name: { en: 'AI agent sessions', es: 'Sesiones de agentes IA', 'zh-Hant': 'AI 代理工作階段', 'zh-Hans': 'AI 智能体会话', de: 'KI-Agenten-Sitzungen' },
   description: {
-    en: 'Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.',
-    es: 'Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.',
-    'zh-Hant': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。',
-    'zh-Hans': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。',
-    de: 'Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status.',
+    en: 'Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status.',
+    es: 'Las sesiones de Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… del hook de agent-sessions, de los propios registros de cada agente y de ficheros de estado, con el estado de git.',
+    'zh-Hant': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的工作階段，來自 agent-sessions hook、各代理自己的紀錄檔與狀態檔，附 git 狀態。',
+    'zh-Hans': 'Claude Code、Gemini CLI、Qwen Code、Codex CLI、Kimi CLI、Antigravity CLI… 的会话，来自 agent-sessions hook、各智能体自己的日志和状态文件，附带 git 状态。',
+    de: 'Sitzungen von Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… aus dem agent-sessions-Hook, aus den eigenen Protokollen der Agenten und aus Statusdateien, mit Git-Status.',
   },
   options: t.object({
     dir: t.string({
@@ -102,6 +102,18 @@ export const sessionsSource = defineSource({
       },
     }),
     kimiDir: t.string({ default: '', format: 'path', risk: 'path', advanced: true, label: { en: 'Kimi folder', es: 'Carpeta de Kimi', 'zh-Hant': 'Kimi 資料夾', 'zh-Hans': 'Kimi 文件夹', de: 'Kimi-Ordner' }, help: { en: 'Empty: $KIMI_SHARE_DIR or ~/.kimi.', es: 'Vacío: $KIMI_SHARE_DIR o ~/.kimi.', 'zh-Hant': '留空：$KIMI_SHARE_DIR 或 ~/.kimi。', 'zh-Hans': '留空：$KIMI_SHARE_DIR 或 ~/.kimi。', de: 'Leer: $KIMI_SHARE_DIR oder ~/.kimi.' } }),
+    agy: t.boolean({
+      default: true,
+      label: { en: 'Read Antigravity CLI sessions', es: 'Leer las sesiones de Antigravity CLI', 'zh-Hant': '讀取 Antigravity CLI 工作階段', 'zh-Hans': '读取 Antigravity CLI 会话', de: 'Antigravity-CLI-Sitzungen lesen' },
+      help: {
+        en: 'agy, from its own state in ~/.gemini/antigravity-cli, if that folder exists; no hook needed. Working, done, a question for you, waiting for your permission and closed. Read only: nothing there is written or locked.',
+        es: 'agy, de su propio estado en ~/.gemini/antigravity-cli, si existe esa carpeta; no hace falta hook. Trabajando, terminada, una pregunta para ti, esperando tu permiso y cerrada. Sólo lectura: allí no se escribe ni se bloquea nada.',
+        'zh-Hant': 'agy，從它自己在 ~/.gemini/antigravity-cli 的狀態讀取（若該資料夾存在），不需要 hook。可分辨執行中、已完成、有問題問你、等待你的權限與已關閉。唯讀：不會在那裡寫入或鎖定任何東西。',
+        'zh-Hans': 'agy，从它自己在 ~/.gemini/antigravity-cli 的状态读取（如果该文件夹存在），不需要 hook。可区分运行中、已完成、有问题问你、等待你的权限和已关闭。只读：不会在那里写入或锁定任何东西。',
+        de: 'agy, aus seinem eigenen Zustand in ~/.gemini/antigravity-cli, falls der Ordner existiert; kein Hook nötig. Arbeitet, fertig, eine Frage an dich, wartet auf deine Freigabe und geschlossen. Nur lesend: dort wird nichts geschrieben oder gesperrt.',
+      },
+    }),
+    agyDir: t.string({ default: '', format: 'path', risk: 'path', advanced: true, label: { en: 'Antigravity CLI folder', es: 'Carpeta de Antigravity CLI', 'zh-Hant': 'Antigravity CLI 資料夾', 'zh-Hans': 'Antigravity CLI 文件夹', de: 'Antigravity-CLI-Ordner' }, help: { en: 'Empty: ~/.gemini/antigravity-cli.', es: 'Vacío: ~/.gemini/antigravity-cli.', 'zh-Hant': '留空：~/.gemini/antigravity-cli。', 'zh-Hans': '留空：~/.gemini/antigravity-cli。', de: 'Leer: ~/.gemini/antigravity-cli.' } }),
     statusFiles: t.boolean({
       default: true,
       label: { en: 'Read status files', es: 'Leer ficheros de estado', 'zh-Hant': '讀取狀態檔', 'zh-Hans': '读取状态文件', de: 'Statusdateien lesen' },
@@ -130,6 +142,7 @@ export const sessionsSource = defineSource({
         codex: { enabled: o.codex, dir: o.codexDir },
         qwen: { enabled: o.qwen, dir: o.qwenDir },
         kimi: { enabled: o.kimi, dir: o.kimiDir },
+        agy: { enabled: o.agy, dir: o.agyDir },
         status: { enabled: o.statusFiles, dir: o.statusDir },
       },
     });
@@ -190,7 +203,7 @@ export const sessionsWidget = defineWidget({
   },
   icon: 'bot',
   category: 'agents',
-  tags: ['claude', 'gemini', 'qwen', 'codex', 'opencode', 'kimi', 'ai', 'sessions', 'git'],
+  tags: ['claude', 'gemini', 'qwen', 'codex', 'opencode', 'kimi', 'antigravity', 'ai', 'sessions', 'git'],
   chrome: 'bare',
   size: { min: { w: 400, h: 200 }, preferred: { w: 1500, h: 390 } },
   options: sessionsOptions,
@@ -271,11 +284,12 @@ export const runner = defineInterlude({
 export default definePlugin({
   id: 'agents',
   name: { en: 'AI agents', es: 'Agentes IA', 'zh-Hant': 'AI 代理', 'zh-Hans': 'AI 智能体', de: 'KI-Agenten' },
-  version: '0.3.2',
+  version: '0.4.0',
   languages: ['en', 'es', 'zh-Hant', 'zh-Hans', 'de'],
   sdk: '^0.2.0',
   permissions: {
-    files: ['~/.aimonitor/sessions', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.config/kiosko/agents'],
+    // Antigravity CLI's state folder, and the system's list of file locks (Linux), which says whether an agy conversation is still open.
+    files: ['~/.aimonitor/sessions', '~/.codex/sessions', '~/.qwen/projects', '~/.kimi/sessions', '~/.kimi/kimi.json', '~/.gemini/antigravity-cli', '/proc/locks', '~/.config/kiosko/agents'],
     exec: ['git'],
     // Where each agent keeps its files when moved from its default, read only while that folder's option is empty
     // (the options' help says which, in every language): the hook's (agent-sessions), then Codex's, Qwen's, Kimi's and the status files'.
@@ -283,11 +297,11 @@ export default definePlugin({
   },
   optional: ['system/vitals'],
   description: {
-    en: 'Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.',
-    es: 'Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.',
-    'zh-Hant': '一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。',
-    'zh-Hans': '一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。',
-    de: 'Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor.',
+    en: 'Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.',
+    es: 'Tus agentes de programación con IA de un vistazo (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, también con modelos locales): quién te espera, desde cuándo y el estado de git. Portado de aimonitor.',
+    'zh-Hant': '一眼看清你的 AI 程式設計代理（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支援本機模型）：誰在等你、等了多久，以及 git 狀態。移植自 aimonitor。',
+    'zh-Hans': '一眼看清你的 AI 编程智能体（Claude Code、Gemini CLI、Qwen Code、Codex CLI、OpenCode、Kimi CLI、Antigravity CLI、iFlow CLI…，也支持本地模型）：谁在等你、等了多久，以及 git 状态。移植自 aimonitor。',
+    de: 'Deine KI-Coding-Agenten auf einen Blick (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, auch mit lokalen Modellen): wer auf dich wartet, wie lange, und der Git-Status. Portiert von aimonitor.',
   },
   author: 'Kiosko',
   license: 'MIT',

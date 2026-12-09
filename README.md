@@ -1,6 +1,6 @@
 # kiosko-plugin-agents
 
-Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.
+Your AI coding agents at a glance (Claude Code, Gemini CLI, Qwen Code, Codex CLI, OpenCode, Kimi CLI, Antigravity CLI, iFlow CLI…, also with local models): who waits for you, for how long, and git status. Ported from aimonitor.
 
 A plugin for [Kiosko](https://github.com/kiosko-lcd/kiosko), the widget mosaic for small USB LCD panels.
 
@@ -18,14 +18,14 @@ npm install --prefix ~/.config/kiosko/plugins kiosko-plugin-agents
 
 ## Requirements
 
-- Codex CLI, Qwen Code and Kimi CLI sessions are read from their own folders with nothing to set up (working, done, waiting for an answer); to see when they wait for your permission, add their hook (see *Supported agents* below).
+- Codex CLI, Qwen Code and Kimi CLI sessions are read from their own folders with nothing to set up (working, done, waiting for an answer); to see when they wait for your permission, add their hook (see *Supported agents* below). Antigravity CLI (`agy`) is read from `~/.gemini/antigravity-cli` with nothing to set up, permission prompts included.
 - Claude Code and Gemini CLI: add `agent-sessions-hook` (from [`@loksly/agent-sessions`](https://github.com/kiosko-lcd/kiosko/tree/main/packages/agent-sessions)) to their hooks (`--provider gemini` for Gemini); sessions land in `~/.aimonitor/sessions` by default.
 - OpenCode, iFlow CLI or anything else: a small hook that writes status files to `~/.config/kiosko/agents` (ready-to-paste snippets below).
 
 ## What it does on your machine
 
 - **Runs**: `git`.
-- **Reads**: `~/.aimonitor/sessions`, `~/.codex/sessions`, `~/.qwen/projects`, `~/.kimi/sessions`, `~/.kimi/kimi.json`, `~/.config/kiosko/agents`.
+- **Reads**: `~/.aimonitor/sessions`, `~/.codex/sessions`, `~/.qwen/projects`, `~/.kimi/sessions`, `~/.kimi/kimi.json`, `~/.gemini/antigravity-cli`, `/proc/locks` (Linux: whether an agy conversation is still open), `~/.config/kiosko/agents`.
 - **Environment**: `AGENT_SESSIONS_DIR`, `AIMONITOR_DIR`, `CODEX_HOME`, `QWEN_RUNTIME_DIR`, `KIMI_SHARE_DIR`, `KIOSKO_AGENTS_STATUS_DIR`: where each agent keeps its files when you moved them, read only while the matching folder option is empty.
 
 - Uses `system/vitals` from [kiosko-plugin-system](../kiosko-plugin-system) when it is there.
@@ -75,7 +75,7 @@ Uses: `agents/sessions`, `system/vitals`.
 
 ### AI agent sessions — `agents/sessions`
 
-Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status. Options are set once in Kiosko → Settings → Data sources.
+Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity CLI… from the agent-sessions hook, from the agents’ own logs and from status files, with git status. Options are set once in Kiosko → Settings → Data sources.
 
 | Option | Type | Default | |
 |---|---|---|---|
@@ -92,6 +92,8 @@ Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI… from the 
 | `qwenDir` | string | `""` | Qwen Code folder. Empty: $QWEN_RUNTIME_DIR or ~/.qwen. |
 | `kimi` | boolean | `true` | Read Kimi CLI sessions. From its own logs in ~/.kimi/sessions, if that folder exists; no hook needed. In the interactive shell permission prompts are not logged: add the hook for those (see the README). |
 | `kimiDir` | string | `""` | Kimi folder. Empty: $KIMI_SHARE_DIR or ~/.kimi. |
+| `agy` | boolean | `true` | Read Antigravity CLI sessions. agy, from its own state in ~/.gemini/antigravity-cli, if that folder exists; no hook needed. Working, done, a question for you, waiting for your permission and closed. Read only: nothing there is written or locked. |
+| `agyDir` | string | `""` | Antigravity CLI folder. Empty: ~/.gemini/antigravity-cli. |
 | `statusFiles` | boolean | `true` | Read status files. Tiny JSON files that any agent’s hooks or your own scripts write, one per session, in ~/.config/kiosko/agents (OpenCode’s plugin, for one). See the README for the format. |
 | `statusDir` | string | `""` | Status files folder. Empty: $KIOSKO_AGENTS_STATUS_DIR or ~/.config/kiosko/agents. |
 | `fileStaleMs` | duration (ms) | `900000` | Forget a quiet log after. An agent read from its own log can’t say you closed it: a finished session stays this long. |
@@ -122,6 +124,7 @@ same session, the hook wins.
 | **Qwen Code** (also with local OpenAI-compatible models) | `~/.qwen/projects/*/chats/*.jsonl`: working / done | `agent-sessions-hook --provider qwen` | yes, with the hook |
 | **Codex CLI** (also `--oss` / Ollama) | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`: working / done / interrupted | `agent-sessions-hook --provider codex` | yes, with the hook |
 | **Kimi CLI** | `~/.kimi/sessions/*/*/wire.jsonl`: working / done / question, and permission when it is logged | `agent-sessions-hook --provider kimi` | yes, with the hook |
+| **Antigravity CLI** (`agy`) | `~/.gemini/antigravity-cli`: working / done / question / interrupted / closed, and permission | — (its `hooks.json` has no permission or notification event: the files say more) | yes, from its files |
 | **iFlow CLI** | — | the script in [`docs/hooks/iflow-kiosko.sh`](docs/hooks/iflow-kiosko.sh) | yes, on its permission notification |
 | **OpenCode** (often with local models) | — | the plugin in [`docs/hooks/opencode-kiosko.js`](docs/hooks/opencode-kiosko.js) | yes (`permission.asked`) |
 | Anything else | — | a status file (below) | if you write it |
@@ -140,6 +143,29 @@ Where those formats come from (the readers' source comments say exactly which fi
 [hooks](https://github.com/MoonshotAI/kimi-cli/blob/main/docs/en/customization/hooks.md)),
 [iflow-ai/iflow-cli](https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/examples/hooks.md) and
 [OpenCode plugins](https://opencode.ai/docs/plugins/).
+
+### Antigravity CLI (`agy`)
+
+Read from its own state, with nothing to set up, and never written to: each conversation's SQLite
+database (`conversations/<id>.db`) is opened read only (`immutable` when its WAL is empty, otherwise with a
+read-only shared index), so agy is never held up. Only step numbers, statuses, tool names and times are
+read, never what you or the agent wrote; the folder comes from `conversation_summaries.db`.
+
+| On the tile | What agy's files say |
+|---|---|
+| **Idle** | the conversation is open and has no steps yet |
+| **Active** (tool name) | a step pending, running or generating, or a tool or your message just done |
+| **Permission** (tool name) | a tool step `WAITING`: agy asks before running it |
+| **Waiting** | a question for you (`ask_question`), or the turn was cancelled (*Interrupted*) |
+| **Ready** | the turn ended with the agent's answer, or with an error (*Error*) |
+| gone | agy closed: its presence lock (`presence/<id>.lock`) is free |
+
+Whether a conversation is open comes from the lock agy holds on `presence/<id>.lock`, which Linux lists in
+`/proc/locks`; so a closed agy disappears at once, and an open one stays like a hooked session. On macOS and
+Windows there is no such list: there an agy session is shown while its database was written in the last
+15 minutes, like the other logs. Sub-agent conversations are left out (their parent's tile says it works).
+The format is agy's own and undocumented (read from agy 1.5.21): a database of another shape says
+*agy: unknown data format* on its tile instead of guessing.
 
 ### Hooks
 

@@ -13,6 +13,7 @@ same session, the hook wins.
 | **Qwen Code** (also with local OpenAI-compatible models) | `~/.qwen/projects/*/chats/*.jsonl`: working / done | `agent-sessions-hook --provider qwen` | yes, with the hook |
 | **Codex CLI** (also `--oss` / Ollama) | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`: working / done / interrupted | `agent-sessions-hook --provider codex` | yes, with the hook |
 | **Kimi CLI** | `~/.kimi/sessions/*/*/wire.jsonl`: working / done / question, and permission when it is logged | `agent-sessions-hook --provider kimi` | yes, with the hook |
+| **Antigravity CLI** (`agy`) | `~/.gemini/antigravity-cli`: working / done / question / interrupted / closed, and permission | — (its `hooks.json` has no permission or notification event: the files say more) | yes, from its files |
 | **iFlow CLI** | — | the script in [`docs/hooks/iflow-kiosko.sh`](docs/hooks/iflow-kiosko.sh) | yes, on its permission notification |
 | **OpenCode** (often with local models) | — | the plugin in [`docs/hooks/opencode-kiosko.js`](docs/hooks/opencode-kiosko.js) | yes (`permission.asked`) |
 | Anything else | — | a status file (below) | if you write it |
@@ -31,6 +32,29 @@ Where those formats come from (the readers' source comments say exactly which fi
 [hooks](https://github.com/MoonshotAI/kimi-cli/blob/main/docs/en/customization/hooks.md)),
 [iflow-ai/iflow-cli](https://github.com/iflow-ai/iflow-cli/blob/main/docs_en/examples/hooks.md) and
 [OpenCode plugins](https://opencode.ai/docs/plugins/).
+
+### Antigravity CLI (`agy`)
+
+Read from its own state, with nothing to set up, and never written to: each conversation's SQLite
+database (`conversations/<id>.db`) is opened read only (`immutable` when its WAL is empty, otherwise with a
+read-only shared index), so agy is never held up. Only step numbers, statuses, tool names and times are
+read, never what you or the agent wrote; the folder comes from `conversation_summaries.db`.
+
+| On the tile | What agy's files say |
+|---|---|
+| **Idle** | the conversation is open and has no steps yet |
+| **Active** (tool name) | a step pending, running or generating, or a tool or your message just done |
+| **Permission** (tool name) | a tool step `WAITING`: agy asks before running it |
+| **Waiting** | a question for you (`ask_question`), or the turn was cancelled (*Interrupted*) |
+| **Ready** | the turn ended with the agent's answer, or with an error (*Error*) |
+| gone | agy closed: its presence lock (`presence/<id>.lock`) is free |
+
+Whether a conversation is open comes from the lock agy holds on `presence/<id>.lock`, which Linux lists in
+`/proc/locks`; so a closed agy disappears at once, and an open one stays like a hooked session. On macOS and
+Windows there is no such list: there an agy session is shown while its database was written in the last
+15 minutes, like the other logs. Sub-agent conversations are left out (their parent's tile says it works).
+The format is agy's own and undocumented (read from agy 1.5.21): a database of another shape says
+*agy: unknown data format* on its tile instead of guessing.
 
 ### Hooks
 
