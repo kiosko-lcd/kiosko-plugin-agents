@@ -25,8 +25,8 @@ npm install --prefix ~/.config/kiosko/plugins kiosko-plugin-agents
 ## What it does on your machine
 
 - **Runs**: `git`.
-- **Reads**: `~/.aimonitor/sessions`, `~/.codex/sessions`, `~/.qwen/projects`, `~/.kimi/sessions`, `~/.kimi/kimi.json`, `~/.gemini/antigravity-cli`, `/proc/locks` (Linux: whether an agy conversation is still open), `~/.config/kiosko/agents`.
-- **Environment**: `AGENT_SESSIONS_DIR`, `AIMONITOR_DIR`, `CODEX_HOME`, `QWEN_RUNTIME_DIR`, `KIMI_SHARE_DIR`, `KIOSKO_AGENTS_STATUS_DIR`: where each agent keeps its files when you moved them, read only while the matching folder option is empty.
+- **Reads**: `~/.aimonitor/sessions`, `~/.claude/projects`, `~/.codex/sessions`, `~/.qwen/projects`, `~/.kimi/sessions`, `~/.kimi/kimi.json`, `~/.gemini/antigravity-cli`, `/proc/locks` (Linux: whether an agy conversation is still open), `~/.config/kiosko/agents`.
+- **Environment**: `AGENT_SESSIONS_DIR`, `AIMONITOR_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `QWEN_RUNTIME_DIR`, `KIMI_SHARE_DIR`, `KIOSKO_AGENTS_STATUS_DIR`: where each agent keeps its files when you moved them, read only while the matching folder option is empty.
 
 - Uses `system/vitals` from [kiosko-plugin-system](../kiosko-plugin-system) when it is there.
 
@@ -54,6 +54,10 @@ Uses: `agents/sessions`.
 | `align` | `left` \| `center` \| `right` | `"left"` | Alignment |
 | `showGit` | boolean | `true` | Show uncommitted files |
 | `showId` | boolean | `true` | Show the console id. PROVIDER · ABC123 in the corner, to tell two consoles of one project apart. |
+| `showModel` | boolean | `true` | Show the model. The model the session uses, in the corner next to the agent, when its agent says it. |
+| `showUsage` | `cost` \| `tokens` \| `none` | `"cost"` | Show what it has used. Cost: what its tokens would cost at API list prices (tokens when its model has no price); with a subscription it is not what you pay. |
+| `showContext` | boolean | `true` | Warn when the context is nearly full. From 80 %, before the agent compacts it. |
+| `showPr` | boolean | `true` | Show its pull request. The number of the pull request the session opened, when its agent says it. |
 
 ### Agents summary strip — `agents/summary`
 
@@ -96,6 +100,9 @@ Sessions of Claude Code, Gemini CLI, Qwen Code, Codex CLI, Kimi CLI, Antigravity
 | `agyDir` | string | `""` | Antigravity CLI folder. Empty: ~/.gemini/antigravity-cli. |
 | `statusFiles` | boolean | `true` | Read status files. Tiny JSON files that any agent’s hooks or your own scripts write, one per session, in ~/.config/kiosko/agents (OpenCode’s plugin, for one). See the README for the format. |
 | `statusDir` | string | `""` | Status files folder. Empty: $KIOSKO_AGENTS_STATUS_DIR or ~/.config/kiosko/agents. |
+| `claudeTranscripts` | boolean | `true` | Read Claude Code’s transcripts. Each session’s transcript in ~/.claude/projects gives its model, tokens, cost, how full its context is, sub-agents, permission mode, effort, API errors and pull request. Only those fields are read, nothing of the conversation, and nothing is stored. |
+| `claudeDirs` | list | `[]` | Claude Code folders. Its config folders, if you use more than one. Empty: $CLAUDE_CONFIG_DIR and ~/.claude. |
+| `prices` | list | (see *What a session carries*) | Model prices and context windows. For the cost (equivalent to API list prices; with a subscription it is not what you pay) and how full the context is. First match wins. A model not listed has no cost. Defaults: list prices of December 2026. |
 | `fileStaleMs` | duration (ms) | `900000` | Forget a quiet log after. An agent read from its own log can’t say you closed it: a finished session stays this long. |
 | `filePollMs` | duration (ms) | `3000` | Look at the agents’ logs every |
 
@@ -166,6 +173,40 @@ Windows there is no such list: there an agy session is shown while its database 
 15 minutes, like the other logs. Sub-agent conversations are left out (their parent's tile says it works).
 The format is agy's own and undocumented (read from agy 1.5.21): a database of another shape says
 *agy: unknown data format* on its tile instead of guessing.
+
+### What a session carries
+
+Besides its state, each session of the `agents/sessions` source can carry what its agent's files say
+about it. Every field is optional: absent when the agent doesn't say it. Other plugins (the
+[office](../kiosko-plugin-office), for one) read them as they are named here.
+
+| Field | Type | What | Claude Code | Codex CLI | Qwen Code | agy | Status files (OpenCode…) |
+|---|---|---|---|---|---|---|---|
+| `model` | text | the model of the last answer; follows a switch or a fallback | `message.model` | `turn_context.model` | `model` of its answers | `gen_metadata`, field 1.19 | `model` |
+| `tokens` | number | tokens used so far, every kind | sum of each answer's `usage`, once per answer | `token_count`: `total_token_usage` | — | — | `tokens` |
+| `usage` | `{input, output, cacheRead, cacheWrite}` | `tokens` by kind | same | same (`cached_input_tokens` as cache reads) | — | — | — |
+| `cost` | number, $ | what those tokens would cost at API list prices: **with a subscription it is not what you pay**; or what the agent says it cost | from the price table | from the price table | — | — | `cost` (the OpenCode plugin writes its own) |
+| `context` | 0–1 | how full the context window is, by the last answer's input | input + cache of the last answer / the model's window (`[1m]`: one million) | `last_token_usage` / `model_context_window` | — | — | `context` |
+| `subagents` | number | sub-agents running now | `subagents/*.meta.json` without `finished` (or Agent calls without their result) | — | — | — | `subagents` |
+| `permissionMode` | text | `default`, `plan`, `acceptEdits`, `auto`, `bypassPermissions`… | `permissionMode` of your messages | `approval_policy` | — | — | — |
+| `effort` | text | reasoning effort of the last answer | `effort` | `turn_context.effort` | — | — | — |
+| `apiError` | text | the last answer was an API error, by kind only (`rate_limit`, `authentication_failed`, `network`…): stopped, not working | error answers and retries | — | — | — | — |
+| `pr` | `{url, number, repo}` | the session's pull request | `pr-link` | — | — | — | — |
+| `background` | number | background tasks running | — (only told in a message) | — | — | — | — |
+
+Gemini CLI and iFlow CLI (hooks only) and Kimi CLI (its logs don't name the model) carry none of them.
+
+**The price table** (*Model prices and context windows* in the source's advanced options): one row per model
+name or pattern (`*` matches anything; first match wins), in dollars per million tokens for input, output,
+cache reads and cache writes (empty or 0: 10 % and 125 % of input), and the context window in tokens. The
+defaults are list prices of December 2026 for current Claude, GPT-5 and Gemini models; a model not in the
+table has no cost, only tokens.
+
+**Claude Code's transcripts** (`~/.claude/projects/<folder>/<session>.jsonl`, and `$CLAUDE_CONFIG_DIR`; add
+other config folders in *Claude Code folders*) are read whole once, in 1 MiB pieces that don't hold Kiosko up
+(a 250 MB transcript takes about a second and a half), then only what was appended. Of each line only the
+fields in the table are looked at: never what you, the agent or a tool wrote, and nothing is stored. Turn
+*Read Claude Code's transcripts* off to skip them.
 
 ### Hooks
 
@@ -245,6 +286,8 @@ For an agent this plugin doesn't know, or your own script: write one small JSON 
 - `id`: defaults to the file name. `cwd`: absolute, for the project name and git status. `detail`: one line.
 - `updated` / `since` (ms epoch or ISO): default to the file's modification time; a silent file is dropped
   like any session.
+- `model`, `tokens`, `cost` (dollars), `context` (0–1) and `subagents`: optional, if your agent knows them
+  (see *What a session carries*).
 
 From a shell hook, for example:
 
